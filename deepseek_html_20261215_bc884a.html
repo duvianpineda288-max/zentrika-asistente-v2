@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asistente IA — Evaluación Financiera | ZENTRIKA S.A.S.</title>
+<style>
+  :root{
+    --azul:#1e3a8a; --azul2:#2563eb; --verde:#059669; --rojo:#dc2626;
+    --amarillo:#d97706; --gris:#f3f4f6; --gris2:#e5e7eb; --texto:#111827;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:'Segoe UI', Tahoma, sans-serif;
+    background:linear-gradient(135deg,#eef2ff 0%,#f9fafb 100%);
+    color:var(--texto); padding:20px; line-height:1.5;
+  }
+  .contenedor{max-width:1200px; margin:0 auto;}
+  header{
+    background:linear-gradient(135deg,var(--azul),var(--azul2));
+    color:#fff; padding:24px; border-radius:14px; margin-bottom:20px;
+    box-shadow:0 6px 20px rgba(30,58,138,.25);
+  }
+  header h1{font-size:1.6rem; margin-bottom:6px;}
+  header p{opacity:.9; font-size:.95rem;}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:20px;}
+  @media(max-width:900px){.grid{grid-template-columns:1fr;}}
+  .card{
+    background:#fff; border-radius:12px; padding:20px;
+    box-shadow:0 4px 14px rgba(0,0,0,.06); border:1px solid var(--gris2);
+  }
+  .card h2{
+    font-size:1.1rem; color:var(--azul); margin-bottom:14px;
+    border-bottom:2px solid var(--gris2); padding-bottom:8px;
+  }
+  .card h3{font-size:.95rem; color:var(--azul2); margin:14px 0 6px;}
+  label{display:block; font-size:.85rem; font-weight:600; margin:10px 0 4px; color:#374151;}
+  input[type="number"], input[type="text"], textarea{
+    width:100%; padding:8px 10px; border:1px solid var(--gris2);
+    border-radius:8px; font-size:.9rem; font-family:inherit;
+  }
+  input:focus, textarea:focus{outline:none; border-color:var(--azul2); box-shadow:0 0 0 3px rgba(37,99,235,.15);}
+  textarea{resize:vertical; min-height:80px; font-family:'Courier New',monospace;}
+  .fila{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  button{
+    background:var(--azul2); color:#fff; border:none; padding:10px 20px;
+    border-radius:8px; font-size:.95rem; font-weight:600; cursor:pointer;
+    transition:all .2s; width:100%; margin-top:14px;
+  }
+  button:hover{background:var(--azul); transform:translateY(-1px);}
+  button.sec{background:var(--gris2); color:var(--texto);}
+  button.sec:hover{background:#d1d5db;}
+  .resultado{
+    background:var(--gris); border-radius:10px; padding:14px; margin-top:14px;
+  }
+  .indicador{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:8px 0; border-bottom:1px solid var(--gris2); font-size:.9rem;
+  }
+  .indicador:last-child{border-bottom:none;}
+  .indicador .k{font-weight:600; color:#374151;}
+  .indicador .v{font-family:'Courier New',monospace; font-weight:700;}
+  .v.ok{color:var(--verde);} .v.bad{color:var(--rojo);} .v.warn{color:var(--amarillo);}
+  .dictamen{
+    padding:14px; border-radius:10px; text-align:center;
+    font-weight:700; font-size:1.05rem; margin-top:14px;
+  }
+  .dictamen.aceptar{background:#d1fae5; color:var(--verde); border:2px solid var(--verde);}
+  .dictamen.rechazar{background:#fee2e2; color:var(--rojo); border:2px solid var(--rojo);}
+  .dictamen.revisar{background:#fef3c7; color:var(--amarillo); border:2px solid var(--amarillo);}
+  .dictamen.nocalc{background:#e5e7eb; color:#4b5563; border:2px solid #9ca3af;}
+  .alerta{
+    background:#fef3c7; border-left:4px solid var(--amarillo);
+    padding:10px 12px; border-radius:6px; margin:8px 0; font-size:.85rem;
+  }
+  .alerta.err{background:#fee2e2; border-left-color:var(--rojo);}
+  .alerta.ok{background:#d1fae5; border-left-color:var(--verde);}
+  table{width:100%; border-collapse:collapse; font-size:.85rem; margin-top:8px;}
+  th,td{padding:6px 8px; text-align:left; border-bottom:1px solid var(--gris2);}
+  th{background:var(--gris); font-weight:600; color:#374151;}
+  td.num{text-align:right; font-family:'Courier New',monospace;}
+  .badge{
+    display:inline-block; padding:2px 8px; border-radius:10px;
+    font-size:.72rem; font-weight:700; text-transform:uppercase;
+  }
+  .badge.verde{background:#d1fae5; color:var(--verde);}
+  .badge.rojo{background:#fee2e2; color:var(--rojo);}
+  .badge.gris{background:var(--gris2); color:#4b5563;}
+  .small{font-size:.78rem; color:#6b7280; margin-top:4px;}
+  .formula{
+    background:#f8fafc; border-left:3px solid var(--azul2);
+    padding:8px 12px; border-radius:6px; font-family:'Courier New',monospace;
+    font-size:.82rem; margin:6px 0; color:#334155;
+  }
+  footer{text-align:center; margin-top:20px; font-size:.8rem; color:#6b7280;}
+</style>
+</head>
+<body>
+<div class="contenedor">
+
+  <header>
+    <h1>🤖 Asistente IA — Evaluación Financiera de Proyectos</h1>
+    <p>ZENTRIKA S.A.S. · NIT 830.137.433-2 · “Protección que brilla contigo”</p>
+    <p style="font-size:.82rem; margin-top:4px;">Calcula VPN · TIR · TIRM · PRI · PRIA · RB/C y emite diagnóstico según costo de oportunidad y horizonte.</p>
+  </header>
+
+  <div class="grid">
+
+    <!-- ============ PANEL IZQUIERDO: ENTRADAS ============ -->
+    <div>
+      <div class="card">
+        <h2>📥 1. Parámetros del proyecto</h2>
+
+        <label>Costo de oportunidad (CO) — tasa anual E.A. (ej: 0.15 = 15%)</label>
+        <input type="number" id="co" step="0.001" value="0.15" placeholder="0.15">
+
+        <label>Horizonte de inversión (años)</label>
+        <input type="number" id="horizonte" step="1" value="5" min="1">
+
+        <label>Tasa de reinversión (opcional, por defecto = CO)</label>
+        <input type="number" id="tasaReinv" step="0.001" placeholder="0.15">
+
+        <label>Tasa de financiación (opcional, por defecto = CO)</label>
+        <input type="number" id="tasaFin" step="0.001" placeholder="0.15">
+
+        <label>Flujo de caja neto por periodo (t=0, t=1, ...) — separado por comas</label>
+        <textarea id="flujos" placeholder="Ej: -1200000000, 250000000, 300000000, 350000000, 400000000, 450000000"></textarea>
+        <p class="small">El primer valor debe ser negativo (inversión inicial). Use punto decimal.</p>
+
+        <h3>Para RB/C (opcional)</h3>
+        <label>Beneficios por periodo (VP de ingresos)</label>
+        <textarea id="beneficios" placeholder="Ej: 0, 250000000, 300000000, 350000000, 400000000, 450000000"></textarea>
+
+        <label>Costos por periodo (VP de egresos)</label>
+        <textarea id="costos" placeholder="Ej: 1200000000, 80000000, 85000000, 90000000, 95000000, 100000000"></textarea>
+
+        <button onclick="calcular()">⚙️ Calcular indicadores</button>
+        <button class="sec" onclick="cargarEjemplo()">📋 Cargar ejemplo de prueba</button>
+        <button class="sec" onclick="limpiar()">🗑️ Limpiar</button>
+      </div>
+
+      <div class="card" style="margin-top:20px;">
+        <h2>🏢 2. Diagnóstico de datos ZENTRIKA</h2>
+        <div id="diagZentrika"></div>
+      </div>
+    </div>
+
+    <!-- ============ PANEL DERECHO: RESULTADOS ============ -->
+    <div>
+      <div class="card">
+        <h2>📊 3. Resultados de la evaluación</h2>
+        <div id="resultados">
+          <p class="small">Ingrese los datos y presione <b>Calcular indicadores</b>.</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px;">
+        <h2>📖 4. Fórmulas y criterios</h2>
+        <div class="formula">VPN = −I₀ + Σ [FCNₜ / (1+CO)ᵗ]</div>
+        <div class="formula">TIR: tasa r tal que VPN(r) = 0</div>
+        <div class="formula">TIRM = (VF positivos / −VP negativos)^(1/n) − 1</div>
+        <div class="formula">PRI = primer t con flujo acumulado ≥ 0</div>
+        <div class="formula">PRIA = primer t con flujo descontado acumulado ≥ 0</div>
+        <div class="formula">RB/C = VP beneficios / VP costos</div>
+
+        <h3 style="margin-top:14px;">Criterios de decisión</h3>
+        <table>
+          <thead>
+            <tr><th>Indicador</th><th>Aceptar si…</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>VPN</td><td class="num">&gt; 0</td></tr>
+            <tr><td>TIR</td><td class="num">&gt; CO</td></tr>
+            <tr><td>TIRM</td><td class="num">&gt; CO</td></tr>
+            <tr><td>PRIA</td><td class="num">≤ Horizonte</td></tr>
+            <tr><td>RB/C</td><td class="num">&gt; 1</td></tr>
+          </tbody>
+        </table>
+        <div class="alerta" style="margin-top:10px;">
+          <b>Regla del asistente:</b> si falta flujo, CO u horizonte, el dictamen es
+          <span class="badge gris">NO CALCULABLE</span> y no se inventan datos.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    Asistente IA — Evaluación Financiera · ZENTRIKA S.A.S. · Ficha 3533601-2
+  </footer>
+</div>
+
+<script>
+/* ============================================================
+   FUNCIONES FINANCIERAS
+   ============================================================ */
+function vpn(flujos, tasa){
+  let s = 0;
+  for(let t=0; t<flujos.length; t++){
+    s += flujos[t] / Math.pow(1+tasa, t);
+  }
+  return s;
+}
+
+function tir(flujos){
+  if(flujos.length < 2) return null;
+  // Verificar cambio de signo
+  const hayPos = flujos.some(f => f > 0);
+  const hayNeg = flujos.some(f => f < 0);
+  if(!hayPos || !hayNeg) return null;
+
+  let a = -0.99, b = 10.0;
+  let fa = vpn(flujos, a), fb = vpn(flujos, b);
+  if(fa * fb > 0) return null;
+
+  for(let i=0; i<500; i++){
+    const m = (a+b)/2;
+    const fm = vpn(flujos, m);
+    if(Math.abs(fm) < 1e-8) return m;
+    if(fa * fm <= 0){ b = m; fb = fm; }
+    else { a = m; fa = fm; }
+  }
+  return (a+b)/2;
+}
+
+function tirm(flujos, tasaReinv, tasaFin){
+  if(flujos.length < 2) return null;
+  const n = flujos.length - 1;
+  let vfPos = 0, vpNeg = 0;
+  for(let t=0; t<flujos.length; t++){
+    if(flujos[t] > 0){
+      vfPos += flujos[t] * Math.pow(1+tasaReinv, n-t);
+    } else if(flujos[t] < 0){
+      vpNeg += flujos[t] / Math.pow(1+tasaFin, t);
+    }
+  }
+  if(vpNeg === 0 || vfPos <= 0) return null;
+  return Math.pow(vfPos / (-vpNeg), 1/n) - 1;
+}
+
+function pri(flujos){
+  let ac = 0;
+  for(let t=0; t<flujos.length; t++){
+    ac += flujos[t];
+    if(t > 0 && ac >= 0) return t;
+  }
+  return null;
+}
+
+function pria(flujos, tasa){
+  let ac = 0;
+  for(let t=0; t<flujos.length; t++){
+    ac += flujos[t] / Math.pow(1+tasa, t);
+    if(t > 0 && ac >= 0) return t;
+  }
+  return null;
+}
+
+function rbc(benef, cost, tasa){
+  if(!benef || !cost || benef.length !== cost.length) return null;
+  let vpb = 0, vpc = 0;
+  for(let t=0; t<benef.length; t++){
+    vpb += benef[t] / Math.pow(1+tasa, t);
+    vpc += cost[t] / Math.pow(1+tasa, t);
+  }
+  return vpc > 0 ? vpb / vpc : null;
+}
+
+/* ============================================================
+   UTILIDADES DE FORMATO
+   ============================================================ */
+const fmtCOP = n => "$" + Math.round(n).toLocaleString('es-CO');
+const fmtPct = n => (n*100).toFixed(2) + "%";
+const fmtNum = n => Number.isInteger(n) ? n : n.toFixed(2);
+
+/* ============================================================
+   PARSER DE LISTAS
+   ============================================================ */
+function parseLista(str){
+  if(!str || !str.trim()) return null;
+  return str.split(',').map(s => parseFloat(s.trim())).filter(n => !isNaN(n));
+}
+
+/* ============================================================
+   CÁLCULO PRINCIPAL
+   ============================================================ */
+function calcular(){
+  const co = parseFloat(document.getElementById('co').value);
+  const horizonte = parseInt(document.getElementById('horizonte').value);
+  const tasaReinv = parseFloat(document.getElementById('tasaReinv').value) || co;
+  const tasaFin = parseFloat(document.getElementById('tasaFin').value) || co;
+  const flujos = parseLista(document.getElementById('flujos').value);
+  const beneficios = parseLista(document.getElementById('beneficios').value);
+  const costos = parseLista(document.getElementById('costos').value);
+
+  const cont = document.getElementById('resultados');
+
+  // Validaciones
+  if(!flujos || flujos.length < 2 || isNaN(co) || isNaN(horizonte)){
+    cont.innerHTML = `
+      <div class="dictamen nocalc">⚠️ NO CALCULABLE</div>
+      <div class="alerta">
+        Faltan datos obligatorios: flujo de caja (mín. t=0 y t=1), costo de oportunidad o horizonte.
+      </div>`;
+    return;
+  }
+
+  // Cálculos
+  const v = vpn(flujos, co);
+  const t = tir(flujos);
+  const tm = tirm(flujos, tasaReinv, tasaFin);
+  const p = pri(flujos);
+  const pa = pria(flujos, co);
+  const r = rbc(beneficios, costos, co);
+
+  // Dictamen
+  let dictamen, clase;
+  if(v < 0){ dictamen = "❌ RECHAZAR / REDISEÑAR"; clase = "rechazar"; }
+  else if(t !== null && t < co){ dictamen = "❌ RECHAZAR / REDISEÑAR"; clase = "rechazar"; }
+  else if(pa !== null && pa > horizonte){ dictamen = "⚠️ REVISAR"; clase = "revisar"; }
+  else if(r !== null && r <= 1){ dictamen = "❌ RECHAZAR / REDISEÑAR"; clase = "rechazar"; }
+  else if(v > 0){ dictamen = "✅ ACEPTAR"; clase = "aceptar"; }
+  else { dictamen = "⚠️ REVISAR"; clase = "revisar"; }
+
+  // Construir HTML
+  let html = `<div class="dictamen ${clase}">${dictamen}</div>`;
+
+  // Indicadores
+  html += `<div class="resultado">
+    <div class="indicador">
+      <span class="k">VPN (Valor Presente Neto)</span>
+      <span class="v ${v>0?'ok':'bad'}">${fmtCOP(v)}</span>
+    </div>
+    <div class="indicador">
+      <span class="k">TIR</span>
+      <span class="v ${t!==null && t>co?'ok':'bad'}">${t!==null ? fmtPct(t) : 'No calculable'}</span>
+    </div>
+    <div class="indicador">
+      <span class="k">TIRM</span>
+      <span class="v ${tm!==null && tm>co?'ok':'bad'}">${tm!==null ? fmtPct(tm) : 'No calculable'}</span>
+    </div>
+    <div class="indicador">
+      <span class="k">PRI (periodo)</span>
+      <span class="v ${p!==null?'ok':'bad'}">${p!==null ? p + ' periodo(s)' : 'No recupera'}</span>
+    </div>
+    <div class="indicador">
+      <span class="k">PRIA (periodo descontado)</span>
+      <span class="v ${pa!==null && pa<=horizonte?'ok':'bad'}">${pa!==null ? pa + ' periodo(s)' : 'No recupera'}</span>
+    </div>
+    <div class="indicador">
+      <span class="k">RB/C</span>
+      <span class="v ${r!==null && r>1?'ok':'warn'}">${r!==null ? fmtNum(r) : 'No calculable'}</span>
+    </div>
+  </div>`;
+
+  // Alertas
+  const alertas = [];
+  if(r === null) alertas.push("RB/C no calculable: faltan beneficios y costos separados o no coinciden en longitud.");
+  if(t === null) alertas.push("TIR no calculable: el flujo no cambia de signo.");
+  if(tm === null) alertas.push("TIRM no calculable: no hay flujos positivos o negativos válidos.");
+  if(p === null) alertas.push("PRI: el proyecto no recupera la inversión en el horizonte dado.");
+  if(pa === null) alertas.push("PRIA: el proyecto no recupera la inversión descontada en el horizonte.");
+  if(pa !== null && pa > horizonte) alertas.push(`PRIA (${pa}) supera el horizonte (${horizonte}).`);
+  if(t !== null && t < co) alertas.push(`TIR (${fmtPct(t)}) menor que CO (${fmtPct(co)}).`);
+
+  if(alertas.length){
+    html += alertas.map(a => `<div class="alerta">${a}</div>`).join('');
+  } else {
+    html += `<div class="alerta ok">Todos los indicadores cumplen los criterios de aceptación.</div>`;
+  }
+
+  // Supuestos
+  html += `<p class="small" style="margin-top:10px;">
+    <b>Supuestos:</b> CO = ${fmtPct(co)} · Horizonte = ${horizonte} años ·
+    Tasa reinversión = ${fmtPct(tasaReinv)} · Tasa financiación = ${fmtPct(tasaFin)} ·
+    Nº periodos del flujo = ${flujos.length}
+  </p>`;
+
+  cont.innerHTML = html;
+}
+
+/* ============================================================
+   EJEMPLO DE PRUEBA
+   ============================================================ */
+function cargarEjemplo(){
+  document.getElementById('co').value = '0.15';
+  document.getElementById('horizonte').value = '5';
+  document.getElementById('flujos').value =
+    '-1200000000, 250000000, 300000000, 350000000, 400000000, 450000000';
+  document.getElementById('beneficios').value =
+    '0, 350000000, 420000000, 500000000, 580000000, 660000000';
+  document.getElementById('costos').value =
+    '1200000000, 100000000, 120000000, 150000000, 180000000, 210000000';
+  document.getElementById('tasaReinv').value = '';
+  document.getElementById('tasaFin').value = '';
+  calcular();
+}
+
+function limpiar(){
+  ['co','horizonte','tasaReinv','tasaFin','flujos','beneficios','costos']
+    .forEach(id => document.getElementById(id).value = '');
+  document.getElementById('co').value = '0.15';
+  document.getElementById('horizonte').value = '5';
+  document.getElementById('resultados').innerHTML =
+    '<p class="small">Ingrese los datos y presione <b>Calcular indicadores</b>.</p>';
+}
+
+/* ============================================================
+   DIAGNÓSTICO ZENTRIKA S.A.S.
+   ============================================================ */
+const DATOS_ZENTRIKA = {
+  capital_social: 1200000000,
+  credito: { monto: 30000000, plazo_meses: 48, tasa_ea: 0.15 },
+  caja_menor: 1000000,
+  cdt: 10000000,
+  acciones_isa: 821958,
+  conciliacion_1: 1116682518,
+  conciliacion_2: 1117114394,
+  materiales_mpi_mensual: 25660000,
+  nomina_total_mensual: 23300000,
+  produccion_anual: 30000,
+  costo_fabril_mensual: 32640000,
+};
+
+function diagnosticarZentrika(){
+  const d = DATOS_ZENTRIKA;
+  const diff = Math.abs(d.conciliacion_1 - d.conciliacion_2);
+  const deudaRatio = d.credito.monto / d.capital_social;
+  const iMes = Math.pow(1 + d.credito.tasa_ea, 1/12) - 1;
+  const n = d.credito.plazo_meses;
+  const cuota = d.credito.monto * iMes / (1 - Math.pow(1+iMes, -n));
+  const totalPagado = cuota * n;
+  const intereses = totalPagado - d.credito.monto;
+  const costoOpMes = d.materiales_mpi_mensual + d.nomina_total_mensual;
+  const costoOpAno = costoOpMes * 12;
+  const precioCub = costoOpAno / d.produccion_anual;
+
+  let html = '';
+
+  if(diff > 1){
+    html += `<div class="alerta err">
+      <b>⚠️ Alerta de conciliación:</b> diferencia de <b>${fmtCOP(diff)}</b>
+      entre los dos saldos registrados (${fmtCOP(d.conciliacion_1)} vs ${fmtCOP(d.conciliacion_2)}).
+      Debe conciliarse antes de emitir indicadores definitivos.
+    </div>`;
+  }
+
+  html += `
+    <table>
+      <thead>
+        <tr><th>Concepto</th><th style="text-align:right;">Valor</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Capital social</td><td class="num">${fmtCOP(d.capital_social)}</td></tr>
+        <tr><td>Deuda / Capital</td><td class="num">${fmtPct(deudaRatio)}</td></tr>
+        <tr><td>Crédito Bancolombia</td><td class="num">${fmtCOP(d.credito.monto)}</td></tr>
+        <tr><td>Tasa mensual equivalente</td><td class="num">${fmtPct(iMes)}</td></tr>
+        <tr><td>Cuota mensual estimada</td><td class="num">${fmtCOP(cuota)}</td></tr>
+        <tr><td>Total pagado (48 meses)</td><td class="num">${fmtCOP(totalPagado)}</td></tr>
+        <tr><td>Intereses totales</td><td class="num">${fmtCOP(intereses)}</td></tr>
+        <tr><td>Costo fabril mensual</td><td class="num">${fmtCOP(d.costo_fabril_mensual)}</td></tr>
+        <tr><td>Materiales + MPI mensual</td><td class="num">${fmtCOP(d.materiales_mpi_mensual)}</td></tr>
+        <tr><td>Nómina total mensual</td><td class="num">${fmtCOP(d.nomina_total_mensual)}</td></tr>
+        <tr><td>Costo operativo mensual estimado</td><td class="num">${fmtCOP(costoOpMes)}</td></tr>
+        <tr><td>Costo operativo anual estimado</td><td class="num">${fmtCOP(costoOpAno)}</td></tr>
+        <tr><td>Producción anual (unidades)</td><td class="num">${fmtNum(d.produccion_anual)}</td></tr>
+        <tr><td>Precio promedio de cubrimiento</td><td class="num">${fmtCOP(precioCub)}</td></tr>
+        <tr><td>CDT</td><td class="num">${fmtCOP(d.cdt)}</td></tr>
+        <tr><td>Acciones ISA</td><td class="num">${fmtCOP(d.acciones_isa)}</td></tr>
+        <tr><td>Caja menor</td><td class="num">${fmtCOP(d.caja_menor)}</td></tr>
+      </tbody>
+    </table>
+    <p class="small" style="margin-top:10px;">
+      <b>Supuesto:</b> la nómina total mensual incluye la mano de obra directa e indirecta
+      de producción. Si no es así, debe ajustarse el costo operativo.
+    </p>
+    <div class="alerta" style="margin-top:10px;">
+      <b>Nota:</b> estos datos permiten diagnosticar costos, financiación y estructura de capital,
+      pero <b>no</b> permiten calcular VPN/TIR/TIRM/PRI/PRIA/RB/C porque el archivo no contiene
+      flujo de caja proyectado de ingresos ni costo de oportunidad definido.
+    </div>
+  `;
+
+  document.getElementById('diagZentrika').innerHTML = html;
+}
+
+/* ============================================================
+   INICIALIZACIÓN
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+  diagnosticarZentrika();
+});
+</script>
+</body>
+</html>
